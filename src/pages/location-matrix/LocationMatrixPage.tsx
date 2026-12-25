@@ -1,6 +1,5 @@
 import { useState, Fragment, useEffect, useMemo, useCallback } from "react"
 import {
-  Search,
   ChevronDown,
   Building2,
   Home,
@@ -18,10 +17,10 @@ import {
   Table2,
 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/Card"
-import { Input } from "@/components/ui/Input"
+import { SearchInput } from "@/components/ui/Input"
 import { Button } from "@/components/ui/Button"
 import { Badge } from "@/components/ui/Badge"
-import { FilterDropdown } from "@/components/ui/FilterDropdown"
+import { Select } from "@/components/ui/Select"
 import { SortableTh } from "@/components/ui/SortableTh"
 import { cn, formatRelativeTime } from "@/lib/utils"
 import { useAuth } from "@/context/AuthContext"
@@ -366,22 +365,15 @@ export function LocationMatrixPage() {
       <Card className="p-0">
         <CardContent className="p-4">
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_180px_200px_170px]">
-            <div className="flex w-full flex-col">
-              <span className="mb-1.5 text-sm font-medium text-text">Search</span>
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
-                <Input
-                  compact
-                  placeholder="Search locations or wings..."
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  className="pl-9"
-                />
-              </div>
-            </div>
-            <FilterDropdown compact label="Type" value={typeFilter} onChange={setTypeFilter} options={typeOptions} />
-            <FilterDropdown compact label="Status" value={statusFilter} onChange={setStatusFilter} options={statusOptions} />
-            <FilterDropdown compact label="Floor" value={floorFilter} onChange={setFloorFilter} options={floorOptions} />
+            <SearchInput
+              label="Search"
+              placeholder="Search locations or wings..."
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+            />
+            <Select compact label="Type" value={typeFilter} onChange={setTypeFilter} options={typeOptions} />
+            <Select compact label="Status" value={statusFilter} onChange={setStatusFilter} options={statusOptions} />
+            <Select compact label="Floor" value={floorFilter} onChange={setFloorFilter} options={floorOptions} />
           </div>
         </CardContent>
       </Card>
@@ -440,7 +432,7 @@ export function LocationMatrixPage() {
                       aria-label="Select all locations"
                     />
                   </th>
-                  <SortableTh field="name" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort}>Location</SortableTh>
+                  <SortableTh field="name" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} className="w-full min-w-[190px]">Location</SortableTh>
                   <SortableTh field="type" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} className="hidden md:table-cell">Type</SortableTh>
                   <SortableTh field="floor" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} className="hidden lg:table-cell">Floor</SortableTh>
                   <SortableTh field="capacity" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} className="text-right">Capacity</SortableTh>
@@ -476,14 +468,14 @@ export function LocationMatrixPage() {
                             className="h-4 w-4 rounded border-border text-primary"
                           />
                         </td>
-                        <td className="px-4 py-4">
+                        <td className="min-w-[190px] px-4 py-4">
                           <div className="flex items-center gap-3">
                             <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", typeConfig.container)}>
                               <Icon className={cn("h-4 w-4", typeConfig.fg)} />
                             </div>
-                            <div>
-                              <p className="font-medium text-text">{location.name}</p>
-                              <p className="text-xs text-text-muted">Floor {location.floor} • {location.wing} Wing</p>
+                            <div className="min-w-0">
+                              <p className="whitespace-nowrap font-medium text-text">{location.name}</p>
+                              <p className="whitespace-nowrap text-xs text-text-muted">Floor {location.floor} • {location.wing} Wing</p>
                             </div>
                           </div>
                         </td>

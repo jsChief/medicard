@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef, type ChangeEvent } from "react"
 import { Search, ChevronDown, ChevronUp, ChevronRight, MoreHorizontal, Edit, Eye, Copy, Link2, Plus, RefreshCw, AlertCircle, Download, Upload, Archive as ArchiveIcon } from "lucide-react"
 import { Link, useNavigate } from "react-router-dom"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/Card"
-import { Input } from "@/components/ui/Input"
+import { SearchInput } from "@/components/ui/Input"
 import { Button } from "@/components/ui/Button"
 import { Badge } from "@/components/ui/Badge"
 import { Select } from "@/components/ui/Select"
@@ -362,16 +362,12 @@ export function PatientsListPage() {
       <Card className="border-border/50">
         <CardContent className="p-4">
           <div className="grid gap-4 sm:grid-cols-3">
-            <Input
-              compact
+            <SearchInput
               label="Search"
               placeholder="Search by name, MRN, email, phone..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="max-w-xs"
-            >
-              <Search className="h-4 w-4 text-text-muted" />
-            </Input>
+            />
             <Select
               compact
               label="Department"
@@ -496,7 +492,7 @@ export function PatientsListPage() {
                           className="h-auto p-0 text-left font-semibold text-text-muted hover:text-text"
                           onClick={() => handleSort("admissionDate")}
                         >
-                          Admitted {sortIndicator("admissionDate")}
+                          Registered {sortIndicator("admissionDate")}
                         </Button>
                       </th>
                       <th className="px-4 py-3 text-right">Actions</th>

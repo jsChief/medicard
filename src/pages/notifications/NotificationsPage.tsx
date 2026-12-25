@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom"
 import { Bell, CheckCheck, Loader2, Megaphone } from "lucide-react"
 import { Button } from "@/components/ui/Button"
 import { Card } from "@/components/ui/Card"
-import { FilterDropdown } from "@/components/ui/FilterDropdown"
+import { Select } from "@/components/ui/Select"
 import {
   Dialog,
   DialogContent,
@@ -89,8 +89,8 @@ export function NotificationsPage() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <FilterDropdown compact label="Type" value={typeFilter} onChange={setTypeFilter} options={TYPE_OPTIONS} />
-        <FilterDropdown compact label="Status" value={readFilter} onChange={setReadFilter} options={READ_OPTIONS} />
+        <Select compact label="Type" value={typeFilter} onChange={setTypeFilter} options={TYPE_OPTIONS} />
+        <Select compact label="Status" value={readFilter} onChange={setReadFilter} options={READ_OPTIONS} />
       </div>
 
       <Card className="overflow-hidden p-0">

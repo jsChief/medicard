@@ -4,7 +4,7 @@ import * as React from "react"
 import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Download, Search, Filter } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/Button"
-import { Input } from "@/components/ui/Input"
+import { SearchInput } from "@/components/ui/Input"
 import { Select } from "@/components/ui/Select"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/Card"
 
@@ -209,6 +209,7 @@ export function DataTable<T extends Record<string, unknown>>({
               {filters.map((filter) => (
                 <Select
                   key={String(filter.key)}
+                  compact
                   value={filterValues[String(filter.key)] || "All"}
                   onChange={(value) => handleFilterChange(String(filter.key), value)}
                   options={[{ value: "All", label: filter.placeholder || "All" }, ...filter.options]}
@@ -221,16 +222,14 @@ export function DataTable<T extends Record<string, unknown>>({
 
       {searchable && (
         <div className="max-w-xs">
-          <Input
+          <SearchInput
             placeholder={searchPlaceholder}
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value)
               setCurrentPage(1)
             }}
-          >
-            <Search className="h-4 w-4 text-text-muted" />
-          </Input>
+          />
         </div>
       )}
 
@@ -347,6 +346,8 @@ export function DataTable<T extends Record<string, unknown>>({
                       Showing {(currentPage - 1) * pageSizeState + 1} to {Math.min(currentPage * pageSizeState, filteredData.length)} of {filteredData.length} records
                     </span>
                     <Select
+                      compact
+                      className="w-36"
                       value={String(pageSizeState)}
                       onChange={(value) => { setPageSizeState(Number(value)); setCurrentPage(1) }}
                       options={pageSizeOptions.map((size) => ({ value: String(size), label: `${size} per page` }))}

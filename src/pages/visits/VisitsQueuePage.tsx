@@ -6,17 +6,16 @@ import {
   Stethoscope,
   ShieldAlert,
   LogOut,
-  Search,
   Loader2,
   ClipboardList,
   CreditCard,
   type LucideIcon,
 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/Card"
-import { Input } from "@/components/ui/Input"
+import { SearchInput } from "@/components/ui/Input"
 import { Button } from "@/components/ui/Button"
 import { Badge } from "@/components/ui/Badge"
-import { FilterDropdown } from "@/components/ui/FilterDropdown"
+import { Select } from "@/components/ui/Select"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { ErrorState } from "@/components/common/ErrorState"
 import { useAuth } from "@/context/AuthContext"
@@ -235,12 +234,12 @@ export function VisitsQueuePage() {
           <p className="text-text-muted">Check in, vitals, consultation, orders and check-out in one list</p>
         </div>
         <div className="flex flex-nowrap items-center gap-2">
-          <FilterDropdown
-            label=""
+          <Select
+            aria-label="Visit range"
             value={scope}
             onChange={v => setScope(v as "today" | "all")}
-            size="sm"
             compact
+            className="w-auto"
             options={[
               { value: "today", label: "Today" },
               { value: "all", label: "All visits" },
@@ -290,20 +289,13 @@ export function VisitsQueuePage() {
       <Card className="p-0">
         <CardContent className="p-4">
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_220px]">
-            <div className="flex w-full flex-col">
-              <span className="mb-1.5 text-sm font-medium text-text">Search</span>
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
-                <Input
-                  compact
-                  placeholder="Search by name or MRN..."
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  className="pl-9"
-                />
-              </div>
-            </div>
-            <FilterDropdown compact label="Status" value={statusFilter} onChange={setStatusFilter} options={statusOptions} />
+            <SearchInput
+              label="Search"
+              placeholder="Search by name or MRN..."
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+            />
+            <Select compact label="Status" value={statusFilter} onChange={setStatusFilter} options={statusOptions} />
           </div>
         </CardContent>
       </Card>
