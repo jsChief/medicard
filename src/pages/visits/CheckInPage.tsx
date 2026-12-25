@@ -6,17 +6,15 @@ import {
   CheckCircle2,
   CreditCard,
   Loader2,
-  Search,
   ShieldCheck,
   ShieldX,
   User,
 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/Card"
-import { Input } from "@/components/ui/Input"
+import { Input, SearchInput } from "@/components/ui/Input"
 import { Button } from "@/components/ui/Button"
 import { Badge } from "@/components/ui/Badge"
 import { Select } from "@/components/ui/Select"
-import { Label } from "@/components/ui/Label"
 import { EmptyState } from "@/components/ui/EmptyState"
 import { ErrorState } from "@/components/common/ErrorState"
 import { useAuth } from "@/context/AuthContext"
@@ -217,24 +215,15 @@ export function CheckInPage() {
       {step === "search" && (
         <Card className="p-0">
           <CardContent className="space-y-4 p-5">
-            <div className="flex w-full flex-col">
-              <Label htmlFor="checkin-search">Find the patient</Label>
-              <div className="relative mt-1.5">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
-                <Input
-                  compact
-                  id="checkin-search"
-                  placeholder="Search by name or MRN..."
-                  value={query}
-                  onChange={e => setQuery(e.target.value)}
-                  className="pl-9"
-                  autoFocus
-                />
-                {isSearching && (
-                  <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-text-muted" />
-                )}
-              </div>
-            </div>
+            <SearchInput
+              id="checkin-search"
+              label="Find the patient"
+              placeholder="Search by name or MRN..."
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              autoFocus
+              trailing={isSearching ? <Loader2 className="h-4 w-4 animate-spin" /> : undefined}
+            />
 
             {searchError && <ErrorState title="Search failed" message={searchError} onRetry={() => runSearch(query)} />}
 

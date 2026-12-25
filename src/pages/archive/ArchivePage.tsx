@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react"
 import {
-  Search,
   Archive,
   RotateCcw,
   Trash2,
@@ -12,10 +11,10 @@ import {
   Loader2,
 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/Card"
-import { Input } from "@/components/ui/Input"
+import { Input, SearchInput } from "@/components/ui/Input"
 import { Button } from "@/components/ui/Button"
 import { Badge } from "@/components/ui/Badge"
-import { FilterDropdown } from "@/components/ui/FilterDropdown"
+import { Select } from "@/components/ui/Select"
 import { SortableTh } from "@/components/ui/SortableTh"
 import { cn, formatDate } from "@/lib/utils"
 import { useAuth } from "@/context/AuthContext"
@@ -94,10 +93,10 @@ const ARCHIVE_CSV_COLUMNS = [
   "Department",
   "Status",
   "Attending Physician",
-  "Admission Date",
+  "Registered",
   "Discharge Date",
   "Discharge Reason",
-  "Length of Stay (days)",
+  "Days on record",
   "Archived At",
   "Archived By",
   "Conditions",
@@ -112,10 +111,10 @@ function archiveToCsvRow(patient: ArchivedPatientView): Record<string, string> {
     Department: patient.department,
     Status: getStatusConfig(patient.status).label,
     "Attending Physician": patient.attendingPhysician,
-    "Admission Date": patient.admissionDate ? formatDate(patient.admissionDate) : "",
+    Registered: patient.admissionDate ? formatDate(patient.admissionDate) : "",
     "Discharge Date": patient.dischargeDate ? formatDate(patient.dischargeDate) : "",
     "Discharge Reason": patient.dischargeReason,
-    "Length of Stay (days)": String(patient.lengthOfStay),
+    "Days on record": String(patient.lengthOfStay),
     "Archived At": patient.archivedAt ? formatDate(patient.archivedAt) : "",
     "Archived By": patient.archivedBy,
     Conditions: patient.conditions.join("; "),
@@ -360,27 +359,20 @@ export function ArchivePage() {
       <Card className="p-0">
         <CardContent className="p-4">
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_170px_190px]">
-            <div className="flex w-full flex-col">
-              <span className="mb-1.5 text-sm font-medium text-text">Search</span>
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
-                <Input
-                  compact
-                  placeholder="Search by name or MRN..."
-                  value={searchQuery}
-                  onChange={e => { setSearchQuery(e.target.value); setCurrentPage(1) }}
-                  className="pl-9"
-                />
-              </div>
-            </div>
-            <FilterDropdown
+            <SearchInput
+              label="Search"
+              placeholder="Search by name or MRN..."
+              value={searchQuery}
+              onChange={e => { setSearchQuery(e.target.value); setCurrentPage(1) }}
+            />
+            <Select
               compact
               label="Status"
               value={statusFilter}
               onChange={value => { setStatusFilter(value); setCurrentPage(1) }}
               options={statusOptions}
             />
-            <FilterDropdown
+            <Select
               compact
               label="Department"
               value={departmentFilter}
@@ -409,11 +401,11 @@ export function ArchivePage() {
 
       {/* Bulk actions */}
       {selectedItems.length > 0 && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3">
+        <div className="flex flex-col gap-3 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <span className="text-sm font-medium text-primary">
             {selectedItems.length} record(s) selected
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" className="gap-1" onClick={restoreSelected}><RotateCcw className="h-4 w-4" /> Restore</Button>
             <Button variant="outline" size="sm" className="gap-1" onClick={() => handleExport(selectedViews)}><Download className="h-4 w-4" /> Export</Button>
             <Button variant="danger" size="sm" className="gap-1" onClick={deleteSelected}><Trash2 className="h-4 w-4" /> Delete</Button>
@@ -445,9 +437,9 @@ export function ArchivePage() {
                 <SortableTh field="mrn" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} className="hidden md:table-cell">MRN</SortableTh>
                 <SortableTh field="department" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} className="hidden lg:table-cell">Department</SortableTh>
                 <SortableTh field="status" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort}>Status</SortableTh>
-                <SortableTh field="admissionDate" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} className="hidden lg:table-cell">Admitted</SortableTh>
+                <SortableTh field="admissionDate" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} className="hidden lg:table-cell">Registered</SortableTh>
                 <SortableTh field="dischargeDate" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} className="hidden lg:table-cell">Discharged</SortableTh>
-                <SortableTh field="lengthOfStay" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} className="hidden xl:table-cell">LOS</SortableTh>
+                <SortableTh field="lengthOfStay" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort} className="hidden xl:table-cell">Days on record</SortableTh>
                 <SortableTh field="archivedAt" sortBy={sortBy} sortOrder={sortOrder} onSort={handleSort}>Archived</SortableTh>
                 <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-text-muted">Actions</th>
               </tr>

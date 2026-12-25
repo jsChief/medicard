@@ -1,6 +1,5 @@
 import { useState, Fragment, useEffect, useMemo, useCallback } from "react"
 import {
-  Search,
   ChevronDown,
   Clock,
   AlertCircle,
@@ -16,10 +15,10 @@ import {
   Plus,
 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/Card"
-import { Input } from "@/components/ui/Input"
+import { SearchInput } from "@/components/ui/Input"
 import { Button } from "@/components/ui/Button"
 import { Badge } from "@/components/ui/Badge"
-import { FilterDropdown } from "@/components/ui/FilterDropdown"
+import { Select } from "@/components/ui/Select"
 import { SortableTh } from "@/components/ui/SortableTh"
 import { cn, formatDate } from "@/lib/utils"
 import { buildCsv, downloadCsv } from "@/lib/csv"
@@ -114,7 +113,7 @@ const CHECKOUT_CSV_COLUMNS = [
   "Room",
   "Bed",
   "Attending Physician",
-  "Admission Date",
+  "Registered",
   "Expected Discharge",
   "Actual Discharge",
   "Status",
@@ -137,7 +136,7 @@ function checkoutToCsvRow(checkout: CheckoutView): Record<string, string> {
     Room: checkout.room,
     Bed: checkout.bed,
     "Attending Physician": checkout.attendingPhysician,
-    "Admission Date": checkout.admissionDate ? formatDate(checkout.admissionDate) : "",
+    Registered: checkout.admissionDate ? formatDate(checkout.admissionDate) : "",
     "Expected Discharge": checkout.expectedDischargeDate ? formatDate(checkout.expectedDischargeDate) : "",
     "Actual Discharge": checkout.actualDischargeDate ? formatDate(checkout.actualDischargeDate) : "",
     Status: getStatusConfig(checkout.status).label,
@@ -348,20 +347,13 @@ export function CheckoutsPage() {
       <Card className="p-0">
         <CardContent className="p-4">
           <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_190px]">
-            <div className="flex w-full flex-col">
-              <span className="mb-1.5 text-sm font-medium text-text">Search</span>
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
-                <Input
-                  compact
-                  placeholder="Search by name or MRN..."
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  className="pl-9"
-                />
-              </div>
-            </div>
-            <FilterDropdown compact label="Status" value={statusFilter} onChange={setStatusFilter} options={statusOptions} />
+            <SearchInput
+              label="Search"
+              placeholder="Search by name or MRN..."
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+            />
+            <Select compact label="Status" value={statusFilter} onChange={setStatusFilter} options={statusOptions} />
           </div>
         </CardContent>
       </Card>

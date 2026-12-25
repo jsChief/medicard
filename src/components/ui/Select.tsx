@@ -1,78 +1,148 @@
 "use client"
 
 import * as React from "react"
-import { ChevronDown, Check } from "lucide-react"
+import * as SelectPrimitive from "@radix-ui/react-select"
+import { Check, ChevronDown } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { controlBase, controlError, controlSize } from "./controlStyles"
 
-interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "onChange"> {
+export interface SelectOption {
+  value: string
+  label: string
+  disabled?: boolean
+}
+
+export interface SelectProps {
   label?: string
   error?: string
   helperText?: string
   placeholder?: string
-  options: { value: string; label: string }[]
+  options: SelectOption[]
   value?: string
   onChange?: (value: string) => void
+  disabled?: boolean
+  required?: boolean
   /**
-   * Tighter padding/text for toolbar and filter rows, where the select sits
-   * inline beside buttons. Left off by default so form selects stay comfortable.
+   * Toolbar/filter height (40px) so a select sits flush with the search input
+   * beside it. Left off in data-entry forms to keep the 48px field height.
    */
   compact?: boolean
+  id?: string
+  name?: string
+  /** Classes for the outer wrapper (label + control + messages). */
+  className?: string
+  /** Classes for the trigger itself, e.g. width overrides. */
+  triggerClassName?: string
+  contentClassName?: string
+  "aria-label"?: string
 }
 
-const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
-  ({ className, label, error, helperText, placeholder, options, id, children, value, onChange, compact = false, ...props }, ref) => {
+/**
+ * The single option picker for the app: a shadcn-style Radix Select, so every
+ * "choose one" control opens the same styled list instead of the OS menu.
+ */
+const Select = React.forwardRef<
+  React.ComponentRef<typeof SelectPrimitive.Trigger>,
+  SelectProps
+>(
+  (
+    {
+      className,
+      label,
+      error,
+      helperText,
+      placeholder = "Select an option",
+      options,
+      id,
+      value,
+      onChange,
+      disabled,
+      required,
+      compact = false,
+      name,
+      triggerClassName,
+      contentClassName,
+      "aria-label": ariaLabel,
+    },
+    ref,
+  ) => {
     const selectId = id || label?.toLowerCase().replace(/\s+/g, "-")
-
-    const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-      if (onChange) {
-        onChange(e.target.value)
-      }
-    }
+    const describedBy = error
+      ? `${selectId}-error`
+      : helperText
+        ? `${selectId}-helper`
+        : undefined
 
     return (
-      <div className="w-full">
+      <div className={cn("w-full", className)}>
         {label && (
           <label htmlFor={selectId} className="block text-sm font-medium text-text mb-1.5">
             {label}
+            {required && <span className="text-danger ml-1">*</span>}
           </label>
         )}
-        <div className="relative">
-          <select
+        <SelectPrimitive.Root
+          value={value ?? ""}
+          onValueChange={(next) => onChange?.(next)}
+          disabled={disabled}
+          required={required}
+          name={name}
+        >
+          <SelectPrimitive.Trigger
             ref={ref}
             id={selectId}
-            value={value}
-            onChange={handleChange}
-            className={cn(
-              "w-full rounded-lg border border-border bg-surface text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors disabled:bg-bg disabled:cursor-not-allowed appearance-none",
-              compact ? "px-3 py-1.5 pr-8" : "px-4 py-2.5 pr-10",
-              error && "border-danger focus:border-danger focus:ring-danger/20",
-              className
-            )}
+            aria-label={ariaLabel}
             aria-invalid={error ? "true" : "false"}
-            aria-describedby={error ? `${selectId}-error` : helperText ? `${selectId}-helper` : undefined}
-            {...props}
-          >
-            {placeholder && (
-              <option value="" disabled>
-                {placeholder}
-              </option>
-            )}
-            {options.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-            {children}
-          </select>
-          <div
+            aria-describedby={describedBy}
             className={cn(
-              "absolute top-1/2 -translate-y-1/2 pointer-events-none text-text-muted",
-              compact ? "right-2.5" : "right-3",
+              "flex items-center justify-between gap-2 text-left",
+              controlBase,
+              controlSize(compact),
+              compact ? "pr-8" : "pr-10",
+              error && controlError,
+              triggerClassName,
             )}
           >
-            <ChevronDown className={cn(compact ? "h-3.5 w-3.5" : "h-4 w-4")} />
-          </div>
-        </div>
+            <span className="truncate">
+              <SelectPrimitive.Value
+                placeholder={<span className="text-text-muted">{placeholder}</span>}
+              />
+            </span>
+            <SelectPrimitive.Icon asChild>
+              <ChevronDown
+                className={cn("shrink-0 text-text-muted", compact ? "h-3.5 w-3.5" : "h-4 w-4")}
+              />
+            </SelectPrimitive.Icon>
+          </SelectPrimitive.Trigger>
+          <SelectPrimitive.Portal>
+            <SelectPrimitive.Content
+              position="popper"
+              sideOffset={4}
+              className={cn(
+                "relative z-50 max-h-96 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border border-border bg-surface text-text shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+                contentClassName,
+              )}
+            >
+              <SelectPrimitive.Viewport className="p-1">
+                {options.map((option) => (
+                  <SelectPrimitive.Item
+                    key={option.value}
+                    value={option.value}
+                    disabled={option.disabled}
+                    className="relative flex w-full cursor-default select-none items-center rounded-md py-2 pl-8 pr-3 text-sm outline-none transition-colors focus:bg-primary/10 focus:text-primary data-[highlighted]:bg-primary/10 data-[highlighted]:text-primary data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+                  >
+                    <span className="absolute left-2 flex h-4 w-4 items-center justify-center">
+                      <SelectPrimitive.ItemIndicator>
+                        <Check className="h-4 w-4" />
+                      </SelectPrimitive.ItemIndicator>
+                    </span>
+                    <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
+                  </SelectPrimitive.Item>
+                ))}
+              </SelectPrimitive.Viewport>
+            </SelectPrimitive.Content>
+          </SelectPrimitive.Portal>
+        </SelectPrimitive.Root>
         {error && (
           <p id={`${selectId}-error`} className="mt-1.5 text-sm text-danger" role="alert">
             {error}
@@ -85,90 +155,9 @@ const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
         )}
       </div>
     )
-  }
+  },
 )
 
 Select.displayName = "Select"
 
-interface SelectTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  children: React.ReactNode
-}
-
-const SelectTrigger = React.forwardRef<HTMLButtonElement, SelectTriggerProps>(
-  ({ className, children, ...props }, ref) => (
-    <button
-      ref={ref}
-      className={cn(
-        "w-full rounded-lg border border-border bg-surface px-4 py-2.5 pr-10 text-sm text-left focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-colors disabled:bg-gray-200 disabled:cursor-not-allowed",
-        className
-      )}
-      {...props}
-    >
-      {children}
-      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-text-muted" />
-    </button>
-  )
-)
-SelectTrigger.displayName = "SelectTrigger"
-
-interface SelectValueProps {
-  placeholder?: string
-  children?: React.ReactNode
-}
-
-function SelectValue({ placeholder, children }: SelectValueProps) {
-  return (
-    <span className={cn("truncate block", children ? "text-text" : "text-text-muted")}>
-      {children || placeholder}
-    </span>
-  )
-}
-
-interface SelectContentProps extends React.HTMLAttributes<HTMLDivElement> {
-  children: React.ReactNode
-}
-
-const SelectContent = React.forwardRef<HTMLDivElement, SelectContentProps>(
-  ({ className, children, ...props }, ref) => (
-    <div
-      ref={ref}
-      className={cn(
-        "absolute z-50 max-h-96 w-full overflow-auto rounded-md border border-border bg-surface py-1 text-sm shadow-lg animate-in fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-        className
-      )}
-      {...props}
-    >
-      {children}
-    </div>
-  )
-)
-SelectContent.displayName = "SelectContent"
-
-interface SelectItemProps extends React.HTMLAttributes<HTMLDivElement> {
-  value: string
-  children: React.ReactNode
-  disabled?: boolean
-}
-
-const SelectItem = React.forwardRef<HTMLDivElement, SelectItemProps>(
-  ({ className, children, value, disabled, ...props }, ref) => (
-    <div
-      ref={ref}
-      className={cn(
-        "relative flex cursor-default select-none items-center rounded-sm px-3 py-1.5 text-sm outline-none transition-colors focus:bg-primary focus:text-primary-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
-        className
-      )}
-      data-value={value}
-      data-disabled={disabled}
-      {...props}
-    >
-      <span className="absolute left-3 flex h-3.5 w-3.5 items-center justify-center">
-        <Check className="h-2.5 w-2.5" />
-      </span>
-      <span className="pl-8">{children}</span>
-    </div>
-  )
-)
-SelectItem.displayName = "SelectItem"
-
-export { Select, SelectTrigger, SelectValue, SelectContent, SelectItem }
+export { Select }
