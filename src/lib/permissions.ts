@@ -148,3 +148,13 @@ export const CHECK_OUT_ROLES: AppRole[] = ["admin", "receptionist", "doctor"]
 export function canCheckOut(role: AppRole | null | undefined): boolean {
   return !!role && CHECK_OUT_ROLES.includes(role)
 }
+
+/**
+ * Patient clinical history (vitals, medications, tests, ailments).
+ * Intentionally doctor-only: this is background context for clinical decisions.
+ */
+export const PATIENT_HISTORY_ROLES: AppRole[] = ["doctor"]
+
+export function canViewPatientHistory(role: AppRole | null | undefined): boolean {
+  return !!role && PATIENT_HISTORY_ROLES.includes(role)
+}

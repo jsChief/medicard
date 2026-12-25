@@ -81,11 +81,11 @@ export function ArchiveRecordDialog({ open, onOpenChange, record }: ArchiveRecor
           <Field label="Department" value={record.department || "—"} />
           <Field label="Attending physician" value={record.attendingPhysician || "—"} />
           <Field
-            label="Length of stay"
+            label="Days on record"
             value={`${record.lengthOfStay} day${record.lengthOfStay === 1 ? "" : "s"}`}
           />
           <Field
-            label="Admission date"
+            label="Registered"
             value={record.admissionDate ? formatDate(record.admissionDate) : "—"}
           />
           <Field

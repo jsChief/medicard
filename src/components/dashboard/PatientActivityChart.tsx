@@ -21,8 +21,8 @@ import { describeError } from "@/lib/errors"
 import { useAuth } from "@/context/AuthContext"
 
 const chartConfig = {
-  admissions: {
-    label: "Admissions",
+  registrations: {
+    label: "Registrations",
     color: "var(--chart-1)",
   },
   checkouts: {
@@ -70,7 +70,7 @@ export function PatientActivityChart({ range }: { range: DashboardRange }) {
     }
   }, [user?.hospitalId, range])
 
-  const totalAdmissions = data?.reduce((sum, point) => sum + point.admissions, 0) ?? 0
+  const totalRegistrations = data?.reduce((sum, point) => sum + point.registrations, 0) ?? 0
   const totalCheckouts = data?.reduce((sum, point) => sum + point.checkouts, 0) ?? 0
 
   return (
@@ -79,13 +79,13 @@ export function PatientActivityChart({ range }: { range: DashboardRange }) {
         <div>
           <p className="text-sm font-medium text-text">Patient Activity</p>
           <p className="text-xs text-text-muted">
-            Admissions and card checkouts over time
+            Registrations and card checkouts over time
           </p>
         </div>
         {data && data.length > 0 && (
           <div className="flex items-center gap-3 text-xs text-text-muted">
             <span>
-              <span className="font-semibold text-text">{totalAdmissions}</span> admitted
+              <span className="font-semibold text-text">{totalRegistrations}</span> registered
             </span>
             <span>
               <span className="font-semibold text-text">{totalCheckouts}</span> checked out
@@ -107,9 +107,9 @@ export function PatientActivityChart({ range }: { range: DashboardRange }) {
           <ChartContainer config={chartConfig} className="h-64 w-full aspect-auto">
             <AreaChart data={data} accessibilityLayer margin={{ left: 4, right: 8, top: 8 }}>
               <defs>
-                <linearGradient id="fillAdmissions" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="var(--color-admissions)" stopOpacity={0.8} />
-                  <stop offset="95%" stopColor="var(--color-admissions)" stopOpacity={0.1} />
+                <linearGradient id="fillRegistrations" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="var(--color-registrations)" stopOpacity={0.8} />
+                  <stop offset="95%" stopColor="var(--color-registrations)" stopOpacity={0.1} />
                 </linearGradient>
                 <linearGradient id="fillCheckouts" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%" stopColor="var(--color-checkouts)" stopOpacity={0.8} />
@@ -140,11 +140,11 @@ export function PatientActivityChart({ range }: { range: DashboardRange }) {
               <ChartLegend content={<ChartLegendContent />} />
 
               <Area
-                dataKey="admissions"
+                dataKey="registrations"
                 type="natural"
-                fill="url(#fillAdmissions)"
+                fill="url(#fillRegistrations)"
                 fillOpacity={0.4}
-                stroke="var(--color-admissions)"
+                stroke="var(--color-registrations)"
                 strokeWidth={2}
                 stackId="a"
               />

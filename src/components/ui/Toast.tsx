@@ -4,6 +4,13 @@ import * as React from "react"
 import * as ToastPrimitives from "@radix-ui/react-toast"
 import { X, CheckCircle, AlertCircle, AlertTriangle, Info, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import {
+  ToastContext,
+  registerToastState,
+  type ToastOptions,
+  type ToastState,
+  type ToastVariant,
+} from "./toast-store"
 
 const RadixToastProvider = ToastPrimitives.Provider
 
@@ -23,7 +30,7 @@ const ToastViewport = React.forwardRef<
 ToastViewport.displayName = ToastPrimitives.Viewport.displayName
 
 type ToastProps = React.ComponentPropsWithoutRef<typeof ToastPrimitives.Root> & {
-  variant?: "default" | "success" | "error" | "warning" | "info" | "loading"
+  variant?: ToastVariant
   title?: string
   description?: string
   action?: React.ReactNode
@@ -42,7 +49,7 @@ const Toast = React.forwardRef<React.ElementRef<typeof ToastPrimitives.Root>, To
     }
 
     const iconColors = {
-      default: "text-text",
+      default: "text-text-muted",
       success: "text-success",
       error: "text-danger",
       warning: "text-warning",
@@ -50,13 +57,18 @@ const Toast = React.forwardRef<React.ElementRef<typeof ToastPrimitives.Root>, To
       loading: "text-primary animate-spin",
     }
 
-    const borderColors = {
-      default: "border-border",
-      success: "border-success/30",
-      error: "border-danger/30",
-      warning: "border-warning/30",
-      info: "border-primary/30",
-      loading: "border-primary/30",
+    const toneClasses = {
+      default: "border-border bg-surface text-text",
+      success:
+        "border-success/25 bg-[color-mix(in_srgb,var(--color-success)_10%,var(--color-surface))] text-text",
+      error:
+        "border-danger/25 bg-[color-mix(in_srgb,var(--color-danger)_9%,var(--color-surface))] text-text",
+      warning:
+        "border-warning/30 bg-[color-mix(in_srgb,var(--color-warning)_12%,var(--color-surface))] text-text",
+      info:
+        "border-primary/25 bg-[color-mix(in_srgb,var(--color-primary)_10%,var(--color-surface))] text-text",
+      loading:
+        "border-primary/20 bg-[color-mix(in_srgb,var(--color-primary)_7%,var(--color-surface))] text-text",
     }
 
     const Icon = icons[variant]
@@ -65,38 +77,36 @@ const Toast = React.forwardRef<React.ElementRef<typeof ToastPrimitives.Root>, To
       <ToastPrimitives.Root
         ref={ref}
         className={cn(
-          "group pointer-events-auto relative flex w-full items-center justify-between space-x-4 overflow-hidden rounded-lg border border-border bg-surface p-4 pr-8 shadow-lg transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-(--radix-toast-swipe-end-x) data-[swipe=move]:translate-x-(--radix-toast-swipe-move-x) data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-top-full data-[state=open]:sm:slide-in-from-bottom-full",
-          borderColors[variant],
+          "group pointer-events-auto relative flex w-full items-start justify-between gap-3 overflow-hidden rounded-2xl border p-4 pr-10 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.16),0_2px_8px_-4px_rgba(15,23,42,0.08)] backdrop-blur-[2px] transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-(--radix-toast-swipe-end-x) data-[swipe=move]:translate-x-(--radix-toast-swipe-move-x) data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-top-full data-[state=open]:sm:slide-in-from-bottom-full",
+          toneClasses[variant],
           className
         )}
         {...props}
       >
-        <div className="flex items-start gap-3 flex-1 min-w-0">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
           {Icon && (
-            <div className={cn("shrink-0 h-5 w-5", iconColors[variant])}>
-              <Icon className="h-5 w-5" />
+            <div className={cn("mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center", iconColors[variant])}>
+              <Icon className="h-[18px] w-[18px]" />
             </div>
           )}
-          <div className="flex-1 min-w-0">
+          <div className="min-w-0 flex-1">
             {title && (
-              <div className="text-sm font-medium text-text">{title}</div>
+              <div className="text-[13px] font-semibold tracking-[-0.01em] text-text">{title}</div>
             )}
             {description && (
-              <div className="text-sm text-text-muted mt-0.5">{description}</div>
+              <div className="mt-1 text-[12px] leading-relaxed text-text-muted">{description}</div>
             )}
           </div>
-          {action && (
-            <div className="shrink-0 ml-4">{action}</div>
-          )}
+          {action && <div className="ml-2 shrink-0 self-center">{action}</div>}
         </div>
         <ToastPrimitives.Close
           className={cn(
-            "absolute right-2 top-2 rounded-md p-1 text-text-muted/60 opacity-0 transition-opacity hover:text-text focus:opacity-100 focus:outline-none focus:ring-2 group-hover:opacity-100",
-            "sm:text-text-muted/40"
+            "absolute right-2.5 top-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full border border-border/60 bg-surface/80 text-text-muted/70 opacity-100 transition-colors hover:border-border hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
           )}
           onClick={onClose}
+          aria-label="Dismiss notification"
         >
-          <X className="h-4 w-4" />
+          <X className="h-3.5 w-3.5" />
         </ToastPrimitives.Close>
       </ToastPrimitives.Root>
     )
@@ -129,61 +139,6 @@ const ToastClose = React.forwardRef<
   </ToastPrimitives.Close>
 ))
 ToastClose.displayName = ToastPrimitives.Close.displayName
-
-interface ToastOptions {
-  title?: string
-  description?: string
-  variant?: "default" | "success" | "error" | "warning" | "info" | "loading"
-  duration?: number
-  action?: React.ReactNode
-  onClose?: () => void
-}
-
-interface ToastState {
-  toasts: Array<ToastOptions & { id: string }>
-  addToast: (options: ToastOptions) => string
-  dismiss: (id: string) => void
-  dismissAll: () => void
-}
-
-const ToastContext = React.createContext<ToastState | null>(null)
-
-export function useToast() {
-  const context = React.useContext(ToastContext)
-  if (!context) {
-    throw new Error("useToast must be used within a ToastProvider")
-  }
-  return context
-}
-
-// Global toast state registry
-let globalToastState: ToastState | null = null
-
-function __registerToastState(state: ToastState | null) {
-  globalToastState = state
-}
-
-export function toast(options: ToastOptions): string {
-  if (globalToastState) {
-    return globalToastState.addToast(options)
-  }
-  // Fallback: show native alert if toast system not initialized
-  console.warn("Toast system not initialized, falling back to console")
-  console.log(`[${options.variant?.toUpperCase() || "INFO"}] ${options.title}: ${options.description}`)
-  return ""
-}
-
-export function dismissToast(id: string) {
-  if (globalToastState) {
-    globalToastState.dismiss(id)
-  }
-}
-
-export function dismissAllToasts() {
-  if (globalToastState) {
-    globalToastState.dismissAll()
-  }
-}
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = React.useState<Array<ToastOptions & { id: string }>>([])
@@ -218,8 +173,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       dismiss,
       dismissAll,
     }
-    __registerToastState(state)
-    return () => __registerToastState(null)
+    registerToastState(state)
+    return () => registerToastState(null)
   }, [toasts, addToast, dismiss, dismissAll])
 
   const value = React.useMemo(() => ({ 
@@ -250,4 +205,4 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   )
 }
 
-export { Toast, ToastAction, ToastClose, ToastViewport, __registerToastState }
+export { Toast, ToastAction, ToastClose, ToastViewport }

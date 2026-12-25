@@ -1222,6 +1222,20 @@ export interface VisitFlowCounts {
   awaitingVerification: number
   /** Requests sitting in the approval queue across every open visit. */
   pendingApprovals: number
+  /**
+   * Consultations that have been signed off but where the doctor has not
+   * placed any requests yet. The visit row deliberately stays `in-consult`
+   * in this state (it keeps check-out blocked), so these patients must not be
+   * counted as "in consultation" - they are waiting for the doctor to finish
+   * the paperwork.
+   */
+  awaitingOrders: number
+  /**
+   * Open visits checked in before local midnight. The dashboard counts every
+   * open row, while the Check-Ins page opens on today's visits only, so these
+   * are the usual reason the two screens disagree.
+   */
+  openFromEarlierDays: number
 }
 
 const EMPTY_STATUS_COUNTS: Record<VisitStatus, number> = {
@@ -1255,11 +1269,77 @@ export async function getVisitFlowCounts(hospitalId: string): Promise<VisitFlowC
     byStatus[visit.status] += 1
   }
 
+  // `visits.status` stays 'in-consult' after the doctor completes the
+  // consultation until the first request is placed, because that is what keeps
+  // check-out blocked. Read the consultation rows to tell an actually-active
+  // consultation apart from one that has already been signed off, otherwise
+  // the dashboard keeps reporting patients as "in consultation" after they
+  // have left the doctor. Signed-off visits are put back on the stage their
+  // orders imply (the same projection syncVisitStatus persists), so a missed
+  // sync cannot make the counts drift either.
+  const inConsultIds = visits.filter(v => v.status === "in-consult").map(v => v.id)
+  const signedOff = new Set<string>()
+  let awaitingOrders = 0
+
+  if (inConsultIds.length > 0) {
+    const [consultationRes, labOrderRes, prescriptionRes] = await Promise.all([
+      getSupabase()
+        .from("consultations")
+        .select("visit_id")
+        .in("visit_id", inConsultIds)
+        .not("ended_at", "is", null),
+      getSupabase().from("lab_orders").select("visit_id, status").in("visit_id", inConsultIds),
+      getSupabase().from("prescriptions").select("visit_id, status").in("visit_id", inConsultIds),
+    ])
+
+    const consultations = throwIfError(consultationRes) as Array<{ visit_id: string }>
+    const labOrderRows = throwIfError(labOrderRes) as Array<{ visit_id: string; status: OrderStatus }>
+    const prescriptionRows = throwIfError(prescriptionRes) as Array<{
+      visit_id: string
+      status: OrderStatus
+    }>
+
+    for (const row of consultations) signedOff.add(row.visit_id)
+
+    for (const visitId of signedOff) {
+      const labs = labOrderRows.filter(row => row.visit_id === visitId)
+      const rxs = prescriptionRows.filter(row => row.visit_id === visitId)
+
+      // Matches deriveVisitStatus's early return: a signed-off consultation
+      // with no requests yet is "waiting for the doctor to finish the
+      // paperwork", not an active consultation.
+      if (labs.length === 0 && rxs.length === 0) {
+        awaitingOrders += 1
+        continue
+      }
+
+      const active = [...labs, ...rxs].filter(
+        row => row.status !== "rejected" && row.status !== "cancelled",
+      )
+      if (active.some(row => row.status === "pending-approval")) {
+        byStatus["awaiting-approval"] += 1
+      } else if (labs.some(row => row.status === "approved")) {
+        byStatus["at-lab"] += 1
+      } else if (rxs.some(row => row.status === "approved")) {
+        byStatus["at-pharmacy"] += 1
+      } else {
+        byStatus["ready-for-checkout"] += 1
+      }
+    }
+  }
+
+  byStatus["in-consult"] = inConsultIds.filter(id => !signedOff.has(id)).length
+
+  const startOfToday = new Date()
+  startOfToday.setHours(0, 0, 0, 0)
+
   return {
     openTotal: visits.length,
     byStatus,
     awaitingVerification: visits.filter(v => v.payerType === "hmo" && !v.insuranceVerified).length,
     pendingApprovals: labOrders + prescriptions,
+    awaitingOrders,
+    openFromEarlierDays: visits.filter(v => v.checkedInAt < startOfToday).length,
   }
 }
 

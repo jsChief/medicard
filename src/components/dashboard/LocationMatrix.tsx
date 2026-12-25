@@ -118,7 +118,7 @@ export function LocationMatrix() {
           <table className="w-full" role="table">
             <thead>
               <tr className="border-b border-border bg-bg/50">
-                <th className="px-4 py-3 text-left text-xs font-semibold text-text-muted uppercase tracking-wider">Location</th>
+                <th className="w-full min-w-[190px] px-4 py-3 text-left text-xs font-semibold text-text-muted uppercase tracking-wider">Location</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-text-muted uppercase tracking-wider">Type</th>
                 <th className="px-4 py-3 text-right text-xs font-semibold text-text-muted uppercase tracking-wider">Occupancy</th>
                 <th className="px-4 py-3 text-center text-xs font-semibold text-text-muted uppercase tracking-wider">Status</th>
@@ -135,14 +135,14 @@ export function LocationMatrix() {
 
                 return (
                   <tr key={location.id} className="hover:bg-bg/50 transition-colors">
-                    <td className="px-4 py-3">
+                    <td className="min-w-[190px] px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <div className={cn("flex h-8 w-8 items-center justify-center rounded-lg", typeConfig.container)}>
+                        <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", typeConfig.container)}>
                           <Icon className={cn("h-4 w-4", typeConfig.fg)} aria-hidden="true" />
                         </div>
-                        <div>
-                          <p className="font-medium text-text">{location.name}</p>
-                          <p className="text-xs text-text-muted">{location.occupied}/{location.capacity} beds</p>
+                        <div className="min-w-0">
+                          <p className="whitespace-nowrap font-medium text-text">{location.name}</p>
+                          <p className="whitespace-nowrap text-xs text-text-muted">{location.occupied}/{location.capacity} beds</p>
                         </div>
                       </div>
                     </td>

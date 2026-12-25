@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { ArrowRight, RefreshCw, ShieldAlert, Stethoscope, ClipboardList } from "lucide-react"
+import { ArrowRight, Hourglass, RefreshCw, ShieldAlert, Stethoscope, ClipboardList } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/Card"
 import { Button } from "@/components/ui/Button"
 import { Badge } from "@/components/ui/Badge"
@@ -29,41 +29,76 @@ const STAGE_ORDER: VisitStatus[] = [
   "ready-for-checkout",
 ]
 
+/**
+ * How often the card re-reads the queue. The counts are cheap (a handful of
+ * indexed queries) and this widget is the "what is happening right now" panel,
+ * so a stale read is worse than the traffic. Polling stops while the tab is
+ * hidden and catches up on focus/visibility instead.
+ */
+const POLL_INTERVAL_MS = 20_000
+
 export function VisitFlowPanel() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const [counts, setCounts] = useState<VisitFlowCounts | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [refreshError, setRefreshError] = useState<string | null>(null)
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const [reload, setReload] = useState(0)
+  // A failed background poll must not wipe good numbers off the card.
+  const hasCounts = useRef(false)
 
   useEffect(() => {
+    const hospitalId = user?.hospitalId
+    if (!hospitalId) {
+      setIsLoading(false)
+      return
+    }
+
     let cancelled = false
-    const load = async () => {
-      if (!user?.hospitalId) {
-        setIsLoading(false)
-        return
-      }
+
+    const load = async (background = false) => {
+      if (!background) setIsLoading(true)
       try {
-        setIsLoading(true)
+        const result = await getVisitFlowCounts(hospitalId)
+        if (cancelled) return
+        hasCounts.current = true
+        setCounts(result)
+        setLastUpdated(new Date())
         setError(null)
-        const result = await getVisitFlowCounts(user.hospitalId)
-        if (!cancelled) setCounts(result)
+        setRefreshError(null)
       } catch (err) {
+        if (cancelled) return
         // A zeroed widget would read as "nobody is waiting", which is a claim
         // about patients. Say the query failed instead.
         console.error("Failed to load visit flow counts:", err)
-        if (!cancelled) {
+        const message = describeError(err, "load the visit flow")
+        if (background && hasCounts.current) {
+          setRefreshError(message)
+        } else {
           setCounts(null)
-          setError(describeError(err, "load the visit flow"))
+          setError(message)
         }
       } finally {
         if (!cancelled) setIsLoading(false)
       }
     }
+
     void load()
+
+    const refreshIfVisible = () => {
+      if (document.visibilityState === "visible") void load(true)
+    }
+    const timer = window.setInterval(refreshIfVisible, POLL_INTERVAL_MS)
+    document.addEventListener("visibilitychange", refreshIfVisible)
+    window.addEventListener("focus", refreshIfVisible)
+
     return () => {
       cancelled = true
+      window.clearInterval(timer)
+      document.removeEventListener("visibilitychange", refreshIfVisible)
+      window.removeEventListener("focus", refreshIfVisible)
     }
   }, [user?.hospitalId, reload])
 
@@ -81,7 +116,16 @@ export function VisitFlowPanel() {
           <ClipboardList className="h-4 w-4 text-primary" />
           <div>
             <p className="text-sm font-medium text-text">Waiting now</p>
-            <p className="text-xs text-text-muted">Patients in the building, by stage</p>
+            <p className="flex items-center gap-1.5 text-xs text-text-muted">
+              <span className="relative flex h-1.5 w-1.5 shrink-0">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-success" />
+              </span>
+              Patients in the building, by stage
+              {lastUpdated
+                ? ` · updated ${lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+                : ""}
+            </p>
           </div>
         </div>
         <Button variant="ghost" size="sm" className="gap-1" onClick={() => navigate("/visits")}>
@@ -113,7 +157,9 @@ export function VisitFlowPanel() {
         ) : (
           <>
             {/* Blocking work first: these need a human to act. */}
-            {(counts?.awaitingVerification ?? 0) > 0 || (counts?.pendingApprovals ?? 0) > 0 ? (
+            {(counts?.awaitingVerification ?? 0) > 0 ||
+            (counts?.pendingApprovals ?? 0) > 0 ||
+            (counts?.awaitingOrders ?? 0) > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {(counts?.awaitingVerification ?? 0) > 0 && (
                   <Badge variant="warning" className="gap-1.5">
@@ -125,6 +171,12 @@ export function VisitFlowPanel() {
                   <Badge variant="danger" className="gap-1.5">
                     <Stethoscope className="h-3 w-3" />
                     {counts?.pendingApprovals} awaiting approval
+                  </Badge>
+                )}
+                {(counts?.awaitingOrders ?? 0) > 0 && (
+                  <Badge variant="warning" className="gap-1.5">
+                    <Hourglass className="h-3 w-3" />
+                    {counts?.awaitingOrders} consultation(s) awaiting requests
                   </Badge>
                 )}
               </div>
@@ -154,7 +206,7 @@ export function VisitFlowPanel() {
 
             <button
               type="button"
-              onClick={() => navigate("/visits")}
+              onClick={() => navigate("/visits?scope=all")}
               className="flex w-full items-center justify-between rounded-lg border border-border/60 bg-bg px-3 py-2 text-left transition-colors hover:border-primary/40"
             >
               <span className="text-sm text-text">
@@ -162,6 +214,27 @@ export function VisitFlowPanel() {
               </span>
               <ArrowRight className="h-4 w-4 text-text-muted" />
             </button>
+
+            {(counts?.openFromEarlierDays ?? 0) > 0 ? (
+              <p className="text-xs text-warning">
+                {counts?.openFromEarlierDays} of these were checked in before today. The Check-Ins page
+                opens on today's visits, so{" "}
+                <button
+                  type="button"
+                  onClick={() => navigate("/visits?scope=all")}
+                  className="font-medium underline underline-offset-2"
+                >
+                  switch it to All visits
+                </button>{" "}
+                to see them.
+              </p>
+            ) : null}
+
+            {refreshError ? (
+              <p className="text-xs text-warning" role="status">
+                Could not refresh &mdash; showing the last successful read. {refreshError}
+              </p>
+            ) : null}
           </>
         )}
       </CardContent>

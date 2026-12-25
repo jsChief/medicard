@@ -43,11 +43,11 @@
   --chart-4: #dc2626;
   --chart-5: #64748b;
 
-  --color-dark-bg: #0f172a;
-  --color-dark-surface: #1e293b;
-  --color-dark-border: #2b3546;
-  --color-dark-text: #f1f5f9;
-  --color-dark-text-muted: #94a3b8;
+  --color-dark-bg: #05080f;
+  --color-dark-surface: #0a0f18;
+  --color-dark-border: #1b2432;
+  --color-dark-text: #e8eef6;
+  --color-dark-text-muted: #8b98ab;
 }
 
 @layer base {
@@ -104,17 +104,17 @@
     background: transparent;
   }
 
-  /* The thumb tokens. Not --color-primary directly: in dark mode the charts use
-     a lightened teal (#2dd4bf) for contrast against the dark surfaces, and the
-     scrollbar should follow the same reasoning. */
+  /* The thumb tokens. In light mode they follow --color-primary; in dark mode
+     they use a deeper teal so the thumb reads as part of the dark surfaces
+     instead of glowing brightly against them. */
   :root {
     --scrollbar-thumb: var(--color-primary);
     --scrollbar-thumb-hover: var(--color-primary-hover);
   }
 
   .dark {
-    --scrollbar-thumb: #2dd4bf;
-    --scrollbar-thumb-hover: #5eead4;
+    --scrollbar-thumb: #0d9488;
+    --scrollbar-thumb-hover: #14b8a6;
   }
 
   .dark {
@@ -126,13 +126,13 @@
     --color-text-muted: var(--color-dark-text-muted);
     --color-popover: var(--color-dark-surface);
     --color-popover-foreground: var(--color-dark-text);
-    --color-accent: #334155;
+    --color-accent: #141c29;
     --color-accent-foreground: var(--color-dark-text);
     --color-muted-foreground: var(--color-dark-text-muted);
     --color-card: var(--color-dark-surface);
     --color-card-foreground: var(--color-dark-text);
 
-    /* Lightened for contrast against --color-dark-surface (#1e293b). */
+    /* Lightened for contrast against --color-dark-surface (#0a0f18). */
     --chart-1: #2dd4bf;
     --chart-2: #818cf8;
     --chart-3: #fbbf24;
@@ -153,14 +153,14 @@
 }
 /*---break---*/
 .dark {
-  --sidebar: hsl(240 5.9% 10%);
-  --sidebar-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-primary: hsl(224.3 76.3% 48%);
-  --sidebar-primary-foreground: hsl(0 0% 100%);
-  --sidebar-accent: hsl(240 3.7% 15.9%);
-  --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
-  --sidebar-border: hsl(240 4% 13%);
-  --sidebar-ring: hsl(217.2 91.2% 59.8%);
+  --sidebar: #070b12;
+  --sidebar-foreground: #e8eef6;
+  --sidebar-primary: #18bba4;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #131b27;
+  --sidebar-accent-foreground: #e8eef6;
+  --sidebar-border: #1b2432;
+  --sidebar-ring: #18bba4;
 }
 /*---break---*/
 @theme inline {
