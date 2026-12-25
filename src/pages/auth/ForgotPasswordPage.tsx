@@ -7,7 +7,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/Button"
 import { Card, CardContent, CardFooter } from "@/components/ui/Card"
 import { AuthInput } from "@/components/auth/AuthInput"
-import { toast } from "@/components/ui/Toast"
+import { toast } from "@/components/ui/toast-store"
 import { useAuth } from "@/context/AuthContext"
 import { describeError } from "@/lib/errors"
 

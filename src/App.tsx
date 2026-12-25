@@ -129,7 +129,7 @@ function App() {
     <BrowserRouter>
       <ScrollToTop />
       <AuthProvider>
-          <Toaster position="top-right" richColors closeButton />
+          <Toaster position="top-right" closeButton />
           <Routes>
           {/* Public routes */}
           <Route element={<Layout />}>

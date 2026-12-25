@@ -1518,6 +1518,8 @@ function mapPatientToArchived(row: PatientWithRelations): ArchivedPatient {
     archivedAt,
     archivedBy: row.archived_by ?? "",
     conditions: row.conditions ?? [],
+    // Not a clinical length of stay: the only dates this record carries are the
+    // registration and archive timestamps.
     lengthOfStay: daysBetween(toDate(row.admission_date), archivedAt),
     hospitalId: row.hospital_id,
     createdBy: row.created_by ?? "",
@@ -1803,7 +1805,7 @@ export function getSeriesWindows(
     const end = now.getTime() + 1
     const windows: SeriesWindow[] = []
     // Only elapsed hours: charting the remaining hours of the day as zero would
-    // read as "no admissions yet" rather than "that hour has not happened".
+    // read as "no registrations yet" rather than "that hour has not happened".
     for (let t = currentStart.getTime(); t < end; t += step) {
       windows.push({
         start: new Date(t),
@@ -1872,12 +1874,12 @@ async function bucketTimestamps(
 
 export interface ActivityPoint {
   label: string
-  admissions: number
+  registrations: number
   checkouts: number
 }
 
 /**
- * Patient admissions and card checkouts per bucket. Used for the dashboard
+ * Patient registrations and card checkouts per bucket. Used for the dashboard
  * activity chart; both columns are timestamptz and indexed with hospital_id.
  */
 export async function getActivitySeries(
@@ -1887,14 +1889,14 @@ export async function getActivitySeries(
   const { windows } = getSeriesWindows(range)
   if (windows.length === 0) return []
 
-  const [admissions, checkouts] = await Promise.all([
+  const [registrations, checkouts] = await Promise.all([
     bucketTimestamps("patients", "admission_date", hospitalId, windows),
     bucketTimestamps("checkouts", "created_at", hospitalId, windows),
   ])
 
   return windows.map((window, index) => ({
     label: window.label,
-    admissions: admissions[index],
+    registrations: registrations[index],
     checkouts: checkouts[index],
   }))
 }
